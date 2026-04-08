@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Deep Research Agent — Demo</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --text: #e7ecf3;
+      --muted: #8b9cb3;
+      --accent: #3d8bfd;
+      --border: #2a3a4d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    h1 { font-size: 1.15rem; font-weight: 600; margin: 0; }
+    p.sub { margin: 0.35rem 0 0; font-size: 0.85rem; color: var(--muted); }
+    main { max-width: 920px; margin: 0 auto; padding: 1.5rem; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.35rem; }
+    textarea, input[type="number"] {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 0.65rem 0.75rem;
+      font-size: 0.95rem;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+    @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+    button {
+      margin-top: 1rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.65rem 1.25rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    pre {
+      margin-top: 1.25rem;
+      padding: 1rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: auto;
+      font-size: 0.8rem;
+      max-height: 55vh;
+    }
+    .err { color: #f87171; }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Deep Research Agent</h1>
+    <p class="sub">调用同源 <code>/research</code>；确保已 <code>uvicorn app.main:app --reload --port 8000</code></p>
+  </header>
+  <main>
+    <div>
+      <label for="q">研究问题</label>
+      <textarea id="q" placeholder="例如：比较 OpenAI 与 Anthropic 在 agent 工具链上的公开策略差异">比较 OpenAI 与 Anthropic 在 AI agent 方向的公开表述差异</textarea>
+    </div>
+    <div class="row">
+      <div>
+        <label for="tok">max_context_tokens</label>
+        <input type="number" id="tok" value="2000" min="512" />
+      </div>
+      <div>
+        <label for="tools">max_tool_calls</label>
+        <input type="number" id="tools" value="8" min="0" />
+      </div>
+      <div>
+        <label for="cost">max_cost_usd</label>
+        <input type="number" id="cost" value="0.05" step="0.01" min="0" />
+      </div>
+    </div>
+    <button type="button" id="go">开始研究</button>
+    <pre id="out">（结果将显示在此）</pre>
+  </main>
+  <script>
+    const out = document.getElementById("out");
+    document.getElementById("go").addEventListener("click", async () => {
+      const btn = document.getElementById("go");
+      btn.disabled = true;
+      out.textContent = "请求中…";
+      const body = {
+        query: document.getElementById("q").value.trim(),
+        budget: {
+          max_context_tokens: Number(document.getElementById("tok").value),
+          max_tool_calls: Number(document.getElementById("tools").value),
+          max_cost_usd: Number(document.getElementById("cost").value),
+        },
+      };
+      try {
+        const base = "";
+        const res = await fetch(base + "/research", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          out.innerHTML = '<span class="err">HTTP ' + res.status + "</span>\n" + JSON.stringify(data, null, 2);
+        } else {
+          out.textContent = JSON.stringify(data, null, 2);
+        }
+      } catch (e) {
+        out.innerHTML = '<span class="err">' + String(e) + "</span>";
+      }
+      btn.disabled = false;
+    });
+  </script>
+</body>
+</html>

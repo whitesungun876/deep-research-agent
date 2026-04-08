@@ -1,0 +1,103 @@
+openapi: 3.1.0
+info:
+  title: Deep Research Agent Tools
+  version: "0.1.0"
+servers:
+  - url: https://pseudospiritual-jenelle-untimidly.ngrok-free.dev
+  
+paths:
+  /health:
+    get:
+      operationId: health_check
+      summary: Health check
+      responses:
+        "200":
+          description: '{"status":"ok"}'
+  /research:
+    post:
+      operationId: deep_research
+      summary: Budget-aware deep retrieval and synthesis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+                budget:
+                  type: object
+                  properties:
+                    max_context_tokens: { type: integer, default: 2000 }
+                    max_tool_calls: { type: integer, default: 8 }
+                    max_cost_usd: { type: number, default: 0.05 }
+      responses:
+        "200":
+          description: ResearchResponse JSON (includes run_id, answer, evidence_used, etc.)
+  /research/runs/{run_id}:
+    get:
+      operationId: get_research_run
+      summary: Get run status and cached result by run_id
+      parameters:
+        - name: run_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ResearchRunStatusResponse (status, result, timestamps)
+        "404":
+          description: run not found
+  /memory/query:
+    post:
+      operationId: memory_query
+      summary: Query stored evidence/synthesis by keywords
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string }
+                top_k: { type: integer, default: 8 }
+                entity: { type: string }
+                topic: { type: string }
+      responses:
+        "200":
+          description: JSON with evidence and synthesis arrays
+  /memory/evidence:
+    post:
+      operationId: memory_ingest_evidence
+      summary: Ingest a single evidence record (for upstream crawlers/LLM pipelines)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - evidence_id
+                - entity
+                - topic
+                - claim
+                - evidence_span
+                - source_url
+                - retrieved_at
+              properties:
+                evidence_id: { type: string }
+                entity: { type: string }
+                topic: { type: string }
+                claim: { type: string }
+                evidence_span: { type: string }
+                source_url: { type: string, format: uri }
+                source_type: { type: string, enum: [web], default: web }
+                retrieved_at: { type: string }
+                confidence: { type: number, default: 0.7 }
+      responses:
+        "200":
+          description: '{"status":"written","evidence_id":"..."}'

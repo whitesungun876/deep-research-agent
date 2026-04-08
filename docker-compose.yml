@@ -1,0 +1,16 @@
+services:
+  api:
+    build: .
+    image: deep-research-agent:latest
+    ports:
+      - "8000:8000"
+    environment:
+      # Store SQLite inside the mounted volume for persistence
+      MEMORY_DB_PATH: /app/data/memory.sqlite3
+    # Optional: create .env and uncomment to inject OPENAI_* variables
+    # env_file:
+    #   - .env
+    # Persist SQLite to ./data (create the directory if needed)
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
